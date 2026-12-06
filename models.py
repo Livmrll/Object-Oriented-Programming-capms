@@ -100,10 +100,20 @@ class FDARemark(GradeResult):
 
     def display_value(self):
         return "FDA"
+    
+
+class CAPMSError(Exception):
+    """Base class for every rule violation raised by CAPMS."""
 
 
-class WeightError(ValueError):
-    pass
+class RecordNotFoundError(CAPMSError, LookupError):
+    def __init__(self, kind, record_id):
+        self.kind, self.record_id = kind, record_id
+        super().__init__(f"No {kind} with id {record_id} was found.")
+
+
+class WeightError(CAPMSError, ValueError):
+    """Grading weights break the rule that every group must total 100%."""
 
 
 def _check(label, weights):
