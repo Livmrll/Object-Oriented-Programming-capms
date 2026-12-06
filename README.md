@@ -1,17 +1,17 @@
 To Start
 
-1. Open Folder on VS Code.
+1. Open the Folder in VS Code.
 
 2. In The Top Menu, Click `Terminal → New Terminal`
 
-3. Check If Python Is Instealled, Type `py --version`
+3. Check If Python Is Installed. Type `py --version`
 
 4. The Terminal Line Should End With `capms`. If It Doesn't, Type: `cd path\to\capms`
    Replace `path\to\capms` with the real location of your folder.
 
-5. Create a Virtual Environment, Type `py -m venv venv`
+5. Create a Virtual Environment. Type `py -m venv venv`
 
-6. Then Activate it. For Windows `venv\Scripts\activate`, For Mac/Linux `source venv/bin/activate`
+6. Then activate it. For Windows, `venv\Scripts\activate`; for Mac/Linux, `source venv/bin/activate`
 
 7. Install The Requirements. Type `python -m pip install -r requirements.txt`
 
@@ -21,12 +21,12 @@ To Start
 
 To End
 
-1. On Terminal. `Ctrl + C`
-2. On Terminal. Type `deactivate`
+1. In the Terminal. `Ctrl + C`
+2. In the terminal. Type `deactivate`
 
 Reminder
 
-1. Download Following Extensions:
-    > Python (By Microsoft)
-    > SQLite Viewer
-    > Better Jinja
+1. Download the Following Extensions:
+   - Python (by Microsoft)
+   - SQLite Viewer
+   - Better Jinja
