@@ -25,6 +25,7 @@ from models import (
     ClassSection,
     GradingScheme,
     WeightError,
+    RecordNotFoundError,
     AttendanceRecord,
     AssessmentRecord,
     GradeScale,
@@ -32,7 +33,7 @@ from models import (
     INCRemark,
     assessment_flags,
 )
-from services import DatabaseManager, ExcelImport, ExcelExport
+from services import DatabaseManager, ExcelImport, ExcelExport, find_record
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 UPLOADS = os.path.join(BASE, "static", "uploads")
@@ -451,42 +452,47 @@ def add_assessment(cid):
 @app.route("/class/<int:cid>/scores/<int:a>", methods=["POST"])
 @login_required
 def save_scores(cid, a):
-    load_class(cid)
-    item = db.rows("SELECT * FROM assessments WHERE id=? AND class_id=?", (a, cid))
-    if not item:
-        abort(404)
-    mx, plan, errors = item[0]["max_score"], [], []
-    for s in students_of(cid):
-        raw = request.form.get(f"s_{s['id']}", "").strip()
-        try:
-            if raw == "":
-                plan.append((s["id"], None, 0))
-            elif raw.upper() == "E":
-                plan.append((s["id"], None, 1))
-            else:
-                plan.append((s["id"], AssessmentRecord(float(raw), mx).score, 0))
-        except ValueError as e:
-            errors.append(f"{s['name']}: {e}")
-    if errors:
-        flash("Nothing was saved. " + " ".join(errors[:3]), "danger")
-        return redirect(url_for("scores", cid=cid, a=a))
-    deletes = [(a, sid) for sid, score, exc in plan if score is None and not exc]
-    updates = [(a, sid, score, exc) for sid, score, exc in plan if score is not None or exc]
-    operations = []
-    if deletes:
-        operations.append((
-            "DELETE FROM scores WHERE assessment_id=? AND student_id=?",
-            deletes,
-        ))
-    if updates:
-        operations.append((
-            "INSERT INTO scores(assessment_id, student_id, score, excused) VALUES(?,?,?,?) "
-            "ON CONFLICT(assessment_id, student_id) DO UPDATE SET score=excluded.score, excused=excluded.excused",
-            updates,
-        ))
-    if operations:
-        db.run_batch(operations)
-    flash("Scores saved.", "success")
+    plan, problems = [], []
+    try:
+        load_class(cid)                                    # 404 if not the professor's class
+        item = find_record(db, "assessment", a)            # RecordNotFoundError if missing
+        if item["class_id"] != cid:
+            raise RecordNotFoundError("assessment", a)
+        for s in students_of(cid):                         # validate EVERYTHING first
+            raw = request.form.get(f"s_{s['id']}", "").strip()
+            try:
+                if raw == "":
+                    plan.append((s["id"], None, 0))
+                elif raw.upper() == "E":
+                    plan.append((s["id"], None, 1))
+                else:
+                    plan.append((s["id"], AssessmentRecord(float(raw), item["max_score"]).score, 0))
+            except ValueError as e:
+                problems.append(f"{s['name']}: {e}")
+        if problems:
+            raise ValueError(" ".join(problems[:3]))
+    except RecordNotFoundError as e:
+        flash(str(e), "danger")
+        return redirect(url_for("dashboard"))              # safe recovery: back to a page that exists
+    except ValueError as e:
+        flash("Nothing was saved. " + str(e), "danger")    # old scores stay exactly as they were
+    else:                                                  # runs only when nothing above failed
+        deletes = [(a, sid) for sid, score, exc in plan if score is None and not exc]
+        updates = [(a, sid, score, exc) for sid, score, exc in plan if score is not None or exc]
+        operations = []
+        if deletes:
+            operations.append(("DELETE FROM scores WHERE assessment_id=? AND student_id=?", deletes))
+        if updates:
+            operations.append((
+                "INSERT INTO scores(assessment_id, student_id, score, excused) VALUES(?,?,?,?) "
+                "ON CONFLICT(assessment_id, student_id) DO UPDATE SET score=excluded.score, excused=excluded.excused",
+                updates,
+            ))
+        if operations:
+            db.run_batch(operations)
+        flash("Scores saved.", "success")
+    finally:                                               # always runs, success or failure
+        app.logger.info("save_scores attempted: class=%s assessment=%s", cid, a)
     return redirect(url_for("scores", cid=cid, a=a))
 
 
