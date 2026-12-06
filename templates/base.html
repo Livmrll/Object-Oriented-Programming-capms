@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CAPMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/capms.css') }}" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app">
+        <aside class="sidebar">
+            <nav aria-label="Main">
+                <div class="sb-label">WORKSPACE</div>
+                <a class="nav-item {{ 'active' if request.endpoint=='dashboard' }}" href="{{ url_for('dashboard') }}"
+                    {{ 'aria-current=page' if request.endpoint=='dashboard' }}>
+                    Classes
+                </a>
+
+                {% if c %}
+                <div class="sb-label">CURRENT CLASS</div>
+
+                <div class="class-chip">
+                    <b>{{ c.subject }}</b>
+                    <span>
+                        {{ c.section ~ ' · ' if c.section }}
+                        {{ 'Lecture and Lab' if c.class_type=='lecture_lab' else 'Lecture only' }}
+                    </span>
+                </div>
+
+                <div class="sb-label">MANAGE</div>
+
+                {% for ep, label in [
+                ('setup', 'Setup'),
+                ('attendance', 'Attendance'),
+                ('scores', 'Scores'),
+                ('results', 'Results')
+                ] %}
+
+                <a class="nav-item {{ 'active' if request.endpoint==ep }}" href="{{ url_for(ep, cid=c.id) }}"
+                    {{ 'aria-current=page' if request.endpoint==ep }}>
+                    {{ label }}
+                </a>
+
+                {% endfor %}
+                {% endif %}
+            </nav>
+
+            <div class="profile">
+                <span class="profile-email" title="{{ session.pname }}">
+                    {{ session.pname }}
+                </span>
+
+                <form class="profile-out-form" method="post" action="{{ url_for('logout') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button class="profile-out" type="submit">Log out</button>
+                </form>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="main-inner">
+
+                {% include "_flash.html" %}
+
+                <div class="page-header">
+                    <div>
+                        <h1>{% block title %}{% endblock %}</h1>
+                        <p>{% block subtitle %}{% endblock %}</p>
+                    </div>
+
+                    {% block actions %}{% endblock %}
+                </div>
+
+                {% block content %}{% endblock %}
+
+            </div>
+        </main>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/capms.js') }}"></script>
+</body>
+
+</html>

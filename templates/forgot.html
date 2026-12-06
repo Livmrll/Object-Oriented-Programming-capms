@@ -1,0 +1,39 @@
+{% extends "auth_base.html" %}
+
+{% block content %}
+<div class="card auth-card">
+
+    {% include "_flash.html" %}
+
+    <a class="back-link" href="{{ url_for('login') }}">
+        &larr; Back to log in
+    </a>
+
+    <form class="auth-form" method="post" action="{{ url_for('forgot') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+        <div>
+            <h1>Forgot your password?</h1>
+            <p class="sub">
+                Enter your school email and we&rsquo;ll send you a link to reset your password.
+            </p>
+        </div>
+
+        <div class="fields">
+            <div class="field">
+                <label for="forgot-email">Email</label>
+                <input class="input" id="forgot-email" type="email" name="email" placeholder="example@lpunetwork.edu.ph"
+                    autocomplete="username" required>
+            </div>
+        </div>
+
+        <button class="btn btn-block">Send reset link</button>
+
+        <p class="auth-foot">
+            Remembered it?
+            <a href="{{ url_for('login') }}">Log in</a>
+        </p>
+
+    </form>
+</div>
+{% endblock %}

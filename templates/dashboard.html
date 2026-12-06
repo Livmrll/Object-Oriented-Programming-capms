@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Your classes{% endblock %}
+{% block subtitle %}Create a class, import your roster, then start grading.{% endblock %}
+
+{% block content %}
+<div class="grid-dash">
+
+    <section class="card">
+        <div class="card-head">
+            <h2 class="card-title">Create class</h2>
+            <p class="card-sub">Set up a new section for this term.</p>
+        </div>
+
+        <form class="stack" method="post" action="{{ url_for('create_class') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+            <div class="field">
+                <label for="class-subject">Subject</label>
+                <input class="input" id="class-subject" name="subject" placeholder="e.g., Object Oriented Programming"
+                    required>
+            </div>
+
+            <div class="field">
+                <label for="class-section">Section</label>
+                <input class="input" id="class-section" name="section" placeholder="e.g., IT 203 NS" required>
+            </div>
+
+            <div class="field">
+                <label for="class-type">Class type</label>
+                <select class="input" id="class-type" name="type">
+                    <option value="lecture">Lecture only</option>
+                    <option value="lecture_lab">Lecture and Lab</option>
+                </select>
+            </div>
+
+            <button class="btn btn-block">Create class</button>
+
+        </form>
+    </section>
+
+    <section>
+        <div class="list-head">
+            <h2>Your classes</h2>
+            <span class="badge">
+                {{ classes|length }}
+                {{ 'class' if classes|length==1 else 'classes' }}
+            </span>
+        </div>
+
+        {% if classes %}
+        <div class="class-grid">
+            {% for k in classes %}
+            <a class="class-card" href="{{ url_for('setup', cid=k.id) }}">
+
+                <h3>{{ k.subject or k.name }}</h3>
+
+                <p class="meta">
+                    {{ k.section ~ ' · ' if k.section }}
+                    {{ 'Lecture and Lab' if k.type=='lecture_lab' else 'Lecture only' }}
+                    <br>
+                    {{ k.n }}
+                    {{ 'student' if k.n==1 else 'students' }}
+                </p>
+
+                <span class="open">Open class &rarr;</span>
+
+            </a>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="empty">
+            No classes yet. Create your first class to get started.
+        </div>
+        {% endif %}
+
+    </section>
+
+</div>
+{% endblock %}

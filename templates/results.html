@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Results{% endblock %}
+{% block subtitle %}Computed grades per term. Apply an INC or FDA remark when needed.{% endblock %}
+
+{% block actions %}
+<a class="btn btn-ok" href="{{ url_for('export', cid=c.id) }}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+    </svg>
+    Export to Excel
+</a>
+{% endblock %}
+
+{% block content %}
+
+{% macro grade(g) %}
+{% set p = grade_parts(g) %}
+{% if p %}
+<span class="grade">{{ p.eq }}</span>
+{% else %}
+<span class="grade pending">&mdash;</span>
+{% endif %}
+{% endmacro %}
+
+<div class="stats">
+
+    <div class="stat">
+        <span>Class average</span>
+        <b>
+            {% if stats.avg_eq %}
+            {{ stats.avg_eq }} <small>{{ stats.avg_pct }}%</small>
+            {% else %}
+            &mdash;
+            {% endif %}
+        </b>
+    </div>
+
+    <div class="stat ok">
+        <span>Passing</span>
+        <b>{{ stats.passing }} <small>of {{ stats.total }}</small></b>
+    </div>
+
+    <div class="stat warn">
+        <span>Incomplete</span>
+        <b>{{ stats.inc }}</b>
+    </div>
+
+    <div class="stat bad">
+        <span>Failure due to absences</span>
+        <b>{{ stats.fda }}</b>
+    </div>
+
+</div>
+
+<div class="card table-card">
+    <div class="t-head" style="margin-top:0"><span class="name">Student</span>
+        {% for t in terms %}<span class="t-cell w90 hide-sm">{{ t }}</span>{% endfor %}
+        <span class="t-cell">Final</span><span class="t-cell w190">Remark</span>
+    </div>
+    {% for r in rows %}<div class="t-row">
+        <span class="name">{{ r.name }}</span>
+        {% for g in r.terms %}<span class="t-cell w90 hide-sm">{{ grade(g) }}</span>{% endfor %}
+        <span class="t-cell">
+            {% set f = r.final %}
+            {% set p = grade_parts(f) %}
+            {% if p %}<span class="badge {{ 'badge-bad' if p.eq == '5.00' else 'badge-ok' }}" title="{{ p.pct }}%">{{
+                p.eq }}</span>
+            {% elif f.status == 'INC' %}<span class="badge badge-warn">INC</span>
+            {% elif f.status == 'FDA' %}<span class="badge badge-bad">FDA</span>
+            {% else %}<span class="badge">PENDING</span>{% endif %}
+        </span>
+        <span class="t-cell w190">
+            {% set out = outcome(r.final) %}
+            <form class="remark-form" method="post" action="{{ url_for('set_remark', cid=c.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="student" value="{{ r.id }}">
+                <select class="input is-{{ r.remark or out }}" name="remark" data-autosubmit
+                    data-shown="{{ '' if r.remark else out }}" aria-label="Remark for {{ r.name }}">{% for v in ['',
+                    'INC', 'FDA'] %}<option value="{{ v }}" {{ 'selected' if r.remark==v }}>{{ v or ('NONE' if r.remark
+                        else out) }}</option>{% endfor %}</select>
+                <noscript><button class="btn btn-secondary" style="margin-top:6px">Apply</button></noscript>
+            </form>
+        </span>
+    </div>{% else %}<div class="t-row muted">No students yet.</div>{% endfor %}
+</div>
+
+{% endblock %}

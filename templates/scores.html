@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Scores{% endblock %}
+{% block subtitle %}Create an assessment item, then enter points for each student.{% endblock %}
+
+{% block content %}
+<div class="grid-scores">
+
+    <div class="col">
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">New assessment item</h2>
+                <p class="card-sub">Add a quiz, exam, or lab activity.</p>
+            </div>
+
+            <form class="stack" method="post" action="{{ url_for('add_assessment', cid=c.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="field">
+                    <label for="a-target">Component and category</label>
+                    <select class="input" id="a-target" name="target">
+                        {% for comp, cat in targets %}
+                        <option value="{{ comp }}|{{ cat }}">
+                            {{ comp|comp_label }} - {{ cat }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="a-term">Term</label>
+                    <select class="input" id="a-term" name="term">
+                        {% for t in terms %}
+                        <option>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="a-name">Item name</label>
+                    <input class="input" id="a-name" name="name" placeholder="e.g., Quiz 1" required>
+                </div>
+
+                <div class="field">
+                    <label for="a-max">Maximum score</label>
+                    <input class="input" id="a-max" type="number" step="any" min="0.01" name="max_score"
+                        placeholder="e.g., 20" required>
+                </div>
+
+                <button class="btn btn-block">Add item</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Items</h2>
+            </div>
+
+            <div class="items">
+                {% for a in items %}
+                <a class="item {{ 'active' if cur and cur.id==a.id }}" href="{{ url_for('scores', cid=c.id, a=a.id) }}">
+                    <div>
+                        <b>{{ a.name }}</b>
+                        <span class="meta">
+                            {{ a.term }} &middot;
+                            {{ a.component|comp_label }}/{{ a.category }}
+                        </span>
+                    </div>
+
+                    <span class="badge">
+                        /{{ '%g'|format(a.max_score) }}
+                    </span>
+                </a>
+
+                {% else %}
+                <p class="small muted">No items yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+    </div>
+
+    {% if cur %}
+    <form class="card table-card" method="post" action="{{ url_for('save_scores', cid=c.id, a=cur.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="card-top">
+            <div>
+                <h2 class="score-title">{{ cur.name }}</h2>
+                <p class="card-sub">
+                    {{ cur.term }} &middot;
+                    {{ cur.component|comp_label }} / {{ cur.category }}
+                </p>
+            </div>
+
+            <span class="small muted">
+                Out of {{ '%g'|format(cur.max_score) }}
+            </span>
+        </div>
+
+        <p class="card-note">
+            Leave Blank to Automatically mark INC. Type E if Excused to Mark as PENDING
+        </p>
+
+        <div class="t-head">
+            <span class="name">Student</span>
+            <span class="t-cell" style="text-align:right;width:auto">
+                Points
+            </span>
+        </div>
+
+        {% for s in students %}
+        <div class="t-row">
+            <span class="name">{{ s.name }}</span>
+
+            <input class="input score-input" name="s_{{ s.id }}" value="{{ vals.get(s.id, '') }}" placeholder="&mdash;"
+                aria-label="Points for {{ s.name }}" autocomplete="off">
+        </div>
+
+        {% else %}
+        <div class="t-row muted">
+            Import a class list first.
+        </div>
+        {% endfor %}
+
+        <div class="t-foot between">
+            <span class="small muted">
+                {{ vals|length }} of {{ students|length }} graded
+            </span>
+
+            <button class="btn">Save scores</button>
+        </div>
+    </form>
+
+    {% else %}
+    <div class="empty">
+        Pick an item to enter scores.
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

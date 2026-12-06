@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Class setup{% endblock %}
+{% block subtitle %}Import your roster and set up how this class is graded.{% endblock %}
+
+{% block content %}
+
+{% macro step(n, title, desc) %}
+<section class="step">
+    <div class="step-head">
+        <span class="step-no">{{ n }}</span>
+        <h3>{{ title }}</h3>
+    </div>
+
+    <p class="step-desc">{{ desc }}</p>
+
+    {{ caller() }}
+</section>
+{% endmacro %}
+
+{% set multi = sc.components|length > 1 %}
+{% set ns = namespace(n=1) %}
+
+<div class="grid-2">
+
+    <div class="col">
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Class list</h2>
+                <p class="card-sub">
+                    Import students using the pre-formatted Excel template.
+                </p>
+            </div>
+
+            <div class="stack">
+
+                <div class="between">
+                    <span class="small muted">Class type</span>
+                    <span class="badge {{ 'badge-ok' if c.class_type=='lecture_lab' }}">
+                        {{ 'Lecture and Lab' if c.class_type=='lecture_lab' else 'Lecture only' }}
+                    </span>
+                </div>
+
+                <a class="btn btn-secondary btn-block" href="{{ url_for('template') }}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                    </svg>
+                    Download Pre-Formatted Excel Template (PFET)
+                </a>
+
+                <form class="stack" method="post" action="{{ url_for('import_roster', cid=c.id) }}"
+                    enctype="multipart/form-data">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <label class="dropzone" data-file>
+                        <input type="file" name="file" accept=".xlsx" required>
+
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                        </svg>
+
+                        <span class="dz-title file-label">
+                            Drop your filled .xlsx here or choose a file
+                        </span>
+
+                        <span class="dz-sub">
+                            Only the PFET format is accepted
+                        </span>
+                    </label>
+
+                    <button class="btn btn-block">Import class list</button>
+                </form>
+
+                <div class="between">
+                    <h3 style="font-size:14px;font-weight:600">Students</h3>
+                    <span class="badge">
+                        {{ students|length }} enrolled
+                    </span>
+                </div>
+
+                <ol class="roster">
+                    {% for s in students %}
+                    <li>
+                        <span class="no">{{ loop.index }}</span>
+                        {{ s.name }}
+                    </li>
+                    {% else %}
+                    <li class="none">No students yet.</li>
+                    {% endfor %}
+                </ol>
+
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title">Sheet header (optional)</h2>
+                <p class="card-sub">
+                    Shown at the top of the exported Excel grade sheet.
+                    Everything here is optional.
+                </p>
+            </div>
+
+            <form class="stack" method="post" action="{{ url_for('save_logos', cid=c.id) }}"
+                enctype="multipart/form-data">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="field">
+                    <label for="school_name">School name</label>
+                    <input class="input" id="school_name" name="school_name" value="{{ school_name }}"
+                        placeholder="e.g., Lyceum of the Philippines University">
+                </div>
+
+                {% for key, label in [('school','School logo'),('dept','Department logo')] %}
+                <div class="field">
+                    <span class="label">{{ label }}</span>
+
+                    <label class="file-pick" data-file>
+                        <input type="file" name="{{ key }}" accept="image/png,image/jpeg" aria-label="{{ label }}">
+
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                        </svg>
+
+                        <span class="file-label">Choose PNG or JPEG</span>
+                    </label>
+                </div>
+                {% endfor %}
+
+                <button class="btn btn-block">Save header</button>
+            </form>
+        </section>
+
+    </div>
+
+    <section class="card">
+
+        <div class="card-head">
+            <h2 class="card-title">Grading weights</h2>
+            <p class="card-sub">
+                Decide how much each part counts toward the final grade.
+            </p>
+        </div>
+
+        <form class="stack weights-form" method="post" action="{{ url_for('save_weights', cid=c.id) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+            <div class="info-box">
+                <b>How it works</b>
+                <p>
+                    Each step splits 100% across its parts. Categories make up a component,
+                    components make up a term, and terms make up the final grade.
+                </p>
+            </div>
+
+            {% call step(ns.n, 'Term weights', 'How much each term counts toward the final grade.') %}
+            <div class="sum-group stack" style="gap:14px">
+
+                <div class="row">
+                    {% for t in terms %}
+                    <div class="field">
+                        <label for="term_{{ t }}">{{ t }}</label>
+
+                        <div class="affix">
+                            <input class="input sum-input" id="term_{{ t }}" type="number" step="any" min="0"
+                                name="term_{{ t }}" value="{{ '%g'|format(sc.terms[t]) }}">
+                            <span>%</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="total-row">
+                    <div class="bar" data-bar></div>
+                    <span class="badge badge-ok" data-badge>Total 100%</span>
+                </div>
+
+            </div>
+            {% endcall %}
+
+            {% set ns.n = ns.n + 1 %}
+
+            {% if multi %}
+            {% call step(ns.n, 'Component weights', 'Within each term, how much comes from Lecture and from
+            Laboratory.') %}
+            <div class="sum-group stack" style="gap:14px">
+
+                <div class="row">
+                    {% for comp, w in sc.components.items() %}
+                    <div class="field">
+                        <label for="comp_{{ comp }}">
+                            {{ comp|comp_label }}
+                        </label>
+
+                        <div class="affix">
+                            <input class="input sum-input" id="comp_{{ comp }}" type="number" step="any" min="0"
+                                name="comp_{{ comp }}" value="{{ '%g'|format(w) }}">
+                            <span>%</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="total-row">
+                    <div class="bar" data-bar></div>
+                    <span class="badge badge-ok" data-badge>Total 100%</span>
+                </div>
+
+            </div>
+            {% endcall %}
+
+            {% set ns.n = ns.n + 1 %}
+
+            {% else %}
+            {% for comp, w in sc.components.items() %}
+            <input type="hidden" name="comp_{{ comp }}" value="{{ '%g'|format(w) }}">
+            {% endfor %}
+            {% endif %}
+
+            {% call step(ns.n, 'Categories', 'Split each component into graded categories, such as quizzes or exams.')
+            %}
+
+            {% for comp, w in sc.components.items() %}
+            <div class="cat-box sum-group">
+
+                <div class="cat-head">
+                    <h4>{{ comp|comp_label }}</h4>
+
+                    {% if multi %}
+                    <span data-follow="comp_{{ comp }}">
+                        {{ '%g'|format(w) }}% of each term
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="cat-cols">
+                    <span>CATEGORY</span>
+                    <span>WEIGHT</span>
+                    <span></span>
+                </div>
+
+                <div class="cat-rows">
+                    {% for n, v in sc.categories(comp).items() %}
+                    <div class="cat-row">
+
+                        <input class="input cat-name" value="{{ n }}" placeholder="Category name"
+                            aria-label="{{ comp|comp_label }} category name">
+
+                        <div class="affix">
+                            <input class="input sum-input" type="number" step="any" min="0" value="{{ '%g'|format(v) }}"
+                                aria-label="Weight of {{ n }}">
+                            <span>%</span>
+                        </div>
+
+                        <button class="icon-btn" type="button" data-remove-cat aria-label="Remove category">
+                            &times;
+                        </button>
+
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="cat-foot">
+                    <button class="link-btn" type="button" data-add-cat>
+                        + Add category
+                    </button>
+
+                    <span class="badge badge-ok" data-badge>
+                        Total 100%
+                    </span>
+                </div>
+
+                <textarea name="cats_{{ comp }}" hidden></textarea>
+
+            </div>
+            {% endfor %}
+
+            {% endcall %}
+
+            {% set ns.n = ns.n + 1 %}
+
+            {% call step(ns.n, 'Absence limit', 'Students with more absences than this automatically get an FDA
+            remark.') %}
+            <div class="field">
+                <label for="max_absences">Absences allowed</label>
+
+                <div class="affix">
+                    <input class="input" id="max_absences" type="number" min="0" name="max_absences"
+                        value="{{ c.max_absences }}">
+                    <span>absences</span>
+                </div>
+            </div>
+            {% endcall %}
+
+            <button class="btn btn-block">Save weights</button>
+
+        </form>
+
+        <template id="cat-row">
+            <div class="cat-row">
+
+                <input class="input cat-name" placeholder="Category name" aria-label="Category name">
+
+                <div class="affix">
+                    <input class="input sum-input" type="number" step="any" min="0" value="0"
+                        aria-label="Category weight">
+                    <span>%</span>
+                </div>
+
+                <button class="icon-btn" type="button" data-remove-cat aria-label="Remove category">
+                    &times;
+                </button>
+
+            </div>
+        </template>
+
+    </section>
+
+</div>
+{% endblock %}

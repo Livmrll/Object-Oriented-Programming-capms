@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block subtitle %}Tap a code for each student, then save.{% endblock %}
+{% block actions %}
+
+<form class="date-form" method="get">
+    <div class="field">
+        <label for="att-date">Date</label>
+        <input class="input" id="att-date" type="date" name="date" value="{{ day }}">
+    </div>
+
+    <button class="btn btn-secondary">Load date</button>
+</form>
+
+{% endblock %}
+
+{% block content %}
+
+<form class="card table-card" method="post">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="date" value="{{ day }}">
+
+    <p class="card-note">Present (P), Late (L), Excused (E), and Absent (A). Manually mark students as Late (L) if they
+        arrive within 15 minutes after the scheduled start time.</p>
+
+    <div class="t-head">
+        <span class="name">Student</span>
+        <span class="t-cell w190" style="text-align:right;padding-right:0;width:auto">Status</span>
+    </div>
+
+    {% for s in students %}
+    <div class="t-row">
+        <span class="name">{{ s.name }}</span>
+
+        <div class="codes" role="radiogroup" aria-label="Attendance for {{ s.name }}">
+            {% for k, l in codes %}
+
+            <label class="code code-{{ k }}" title="{{ l }}">
+                <input type="radio" name="code_{{ s.id }}" value="{{ k }}" {{ 'checked' if cur.get(s.id, 'P' )==k }}>
+                <span>{{ k }}</span>
+            </label>
+
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="t-row muted">Import a class list first.</div>
+    {% endfor %}
+
+    {% if students %}
+    <div class="btn-row">
+        <button class="btn" type="button" data-mark-all>
+            Mark all present
+        </button>
+
+        <button class="btn">
+            Save attendance
+        </button>
+    </div>
+    {% endif %}
+</form>
+{% endblock %}
