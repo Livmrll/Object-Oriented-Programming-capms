@@ -11,6 +11,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils.units import pixels_to_EMU
 from openpyxl.worksheet.properties import PageSetupProperties
 from PIL import Image as PILImage
+from models import AssessmentRecord, GradingScheme, RecordNotFoundError
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS professors(id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT);
@@ -335,3 +336,45 @@ class ExcelExport:
         wb.save(buf)
         buf.seek(0)
         return buf
+
+
+# ---------------------------------------------------------------------------
+# Backend operations that validate BEFORE they change anything.
+# ---------------------------------------------------------------------------
+TABLES = {"class": "classes", "student": "students", "assessment": "assessments"}
+
+
+def find_record(db, kind, record_id):
+    """Return one row, or raise RecordNotFoundError (nothing is changed)."""
+    rows = db.rows(f"SELECT * FROM {TABLES[kind]} WHERE id=?", (record_id,))
+    if not rows:
+        raise RecordNotFoundError(kind, record_id)
+    return rows[0]
+
+
+class ScoreService:
+    def __init__(self, db):
+        self.db = db
+
+    def record_score(self, assessment_id, student_id, raw):
+        assessment = find_record(self.db, "assessment", assessment_id)  # missing record
+        find_record(self.db, "student", student_id)                     # missing record
+        record = AssessmentRecord(raw, assessment["max_score"])         # invalid value (ValueError)
+        self.db.run(                                                    # only reached if valid
+            "INSERT INTO scores(assessment_id, student_id, score, excused) VALUES(?,?,?,0) "
+            "ON CONFLICT(assessment_id, student_id) DO UPDATE SET score=excluded.score, excused=0",
+            (assessment_id, student_id, record.score),
+        )
+        return record.score
+
+
+class WeightService:
+    def __init__(self, db):
+        self.db = db
+
+    def update_term_weights(self, class_id, new_weights):
+        row = find_record(self.db, "class", class_id)                   # missing record
+        scheme = GradingScheme.from_json(row["scheme"])
+        scheme.set_terms(new_weights)                                   # WeightError BEFORE any change
+        self.db.run("UPDATE classes SET scheme=? WHERE id=?", (scheme.to_json(), class_id))
+        return scheme.terms
