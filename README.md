@@ -13,7 +13,7 @@ To Start
 
 6. Then activate it. For Windows, `venv\Scripts\activate`; for Mac/Linux, `source venv/bin/activate`
 
-7. Install The Requirements. Type `python -m pip install -r requirements.txt`
+7. Install The Requirements. Type `py -m pip install -r requirements.txt`
 
 8. Run The Website. Type `py app.py`
 
